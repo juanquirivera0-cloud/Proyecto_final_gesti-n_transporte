@@ -1,0 +1,146 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                 xmlns="http://www.w3.org/1999/xhtml"
+                 xmlns:h="http://xmlns.jcp.org/jsf/html"
+                 xmlns:f="http://xmlns.jcp.org/jsf/core"
+                 xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+                 xmlns:p="http://primefaces.org/ui">
+<ui:define name="titulo">Dashboard</ui:define>
+<ui:define name="contenido">
+
+    <div class="page-header">
+        <h1><span class="pi pi-home"/> Bienvenido, #{sessionInfoBean.usuario.nombre}</h1>
+    </div>
+    <p class="page-subtitle" style="margin-top:-14px;margin-bottom:18px;">Resumen general del sistema de gestion de transporte.</p>
+
+    <div class="kpi-row">
+        <div class="kpi-tile kpi-info">
+            <div class="kpi-icon"><span class="pi pi-car"/></div>
+            <div>
+                <div class="kpi-value">#{dashboardBean.totalVehiculos}</div>
+                <div class="kpi-label">Vehiculos activos</div>
+            </div>
+        </div>
+        <div class="kpi-tile kpi-success">
+            <div class="kpi-icon"><span class="pi pi-user"/></div>
+            <div>
+                <div class="kpi-value">#{dashboardBean.totalConductores}</div>
+                <div class="kpi-label">Conductores activos</div>
+            </div>
+        </div>
+        <div class="kpi-tile kpi-info">
+            <div class="kpi-icon"><span class="pi pi-map"/></div>
+            <div>
+                <div class="kpi-value">#{dashboardBean.totalRutas}</div>
+                <div class="kpi-label">Rutas activas</div>
+            </div>
+        </div>
+        <div class="kpi-tile kpi-warning">
+            <div class="kpi-icon"><span class="pi pi-cog"/></div>
+            <div>
+                <div class="kpi-value">#{dashboardBean.vehiculosEnMantenimiento}</div>
+                <div class="kpi-label">En mantenimiento</div>
+            </div>
+        </div>
+        <div class="kpi-tile kpi-success">
+            <div class="kpi-icon"><span class="pi pi-bolt"/></div>
+            <div>
+                <div class="kpi-value">#{dashboardBean.gastoCombustibleMesFormateado}</div>
+                <div class="kpi-label">Combustible este mes</div>
+            </div>
+        </div>
+    </div>
+
+    <h:form id="viewToggleForm">
+        <div class="view-toggle">
+            <p:selectOneButton value="#{dashboardBean.vista}">
+                <f:selectItem itemLabel="Vista General" itemValue="general"/>
+                <f:selectItem itemLabel="Vista de Datos" itemValue="datos"/>
+                <p:ajax update=":dashboardContent"/>
+            </p:selectOneButton>
+        </div>
+    </h:form>
+
+    <h:panelGroup id="dashboardContent">
+
+        <h:panelGroup rendered="#{dashboardBean.vista == 'general'}">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:20px;">
+
+                <div class="card">
+                    <h3 style="margin-top:0;"><span class="pi pi-car" style="color:var(--color-info);margin-right:6px;"/>Vehiculos por estado</h3>
+                    <div class="chart-box">
+                        <p:barChart model="#{dashboardBean.chartVehiculosEstado}" responsive="true"/>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 style="margin-top:0;"><span class="pi pi-truck" style="color:var(--color-teal);margin-right:6px;"/>Vehiculos por tipo de unidad</h3>
+                    <div class="chart-box chart-box-round">
+                        <p:pieChart model="#{dashboardBean.chartVehiculosTipo}" responsive="true"/>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 style="margin-top:0;"><span class="pi pi-user" style="color:var(--color-success);margin-right:6px;"/>Conductores por estado</h3>
+                    <div class="chart-box chart-box-round">
+                        <p:donutChart model="#{dashboardBean.chartConductoresEstado}" responsive="true"/>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3 style="margin-top:0;"><span class="pi pi-cog" style="color:var(--color-warning);margin-right:6px;"/>Costo de mantenimiento por tipo (L)</h3>
+                    <div class="chart-box">
+                        <p:barChart model="#{dashboardBean.chartMantenimientoTipo}" responsive="true"/>
+                    </div>
+                </div>
+
+            </div>
+        </h:panelGroup>
+
+        <h:panelGroup rendered="#{dashboardBean.vista == 'datos'}">
+            <div class="card">
+                <h:form id="tabsForm">
+                    <p:tabView>
+                        <p:tab title="Vehiculos">
+                            <p:dataTable var="v" value="#{dashboardBean.vehiculos}" paginator="true" rows="8">
+                                <p:column headerText="Placa">#{v.placa}</p:column>
+                                <p:column headerText="Tipo">#{v.tipo}</p:column>
+                                <p:column headerText="Marca / Modelo">#{v.marca} #{v.modelo}</p:column>
+                                <p:column headerText="Estado">#{v.estado}</p:column>
+                            </p:dataTable>
+                        </p:tab>
+                        <p:tab title="Conductores">
+                            <p:dataTable var="c" value="#{dashboardBean.conductores}" paginator="true" rows="8">
+                                <p:column headerText="Nombre">#{c.nombre}</p:column>
+                                <p:column headerText="Licencia">#{c.licencia}</p:column>
+                                <p:column headerText="Estado">#{c.estado}</p:column>
+                            </p:dataTable>
+                        </p:tab>
+                        <p:tab title="Rutas">
+                            <p:dataTable var="r" value="#{dashboardBean.rutas}" paginator="true" rows="8">
+                                <p:column headerText="Origen">#{r.origen}</p:column>
+                                <p:column headerText="Destino">#{r.destino}</p:column>
+                                <p:column headerText="Vehiculo">#{r.vehiculoPlaca}</p:column>
+                                <p:column headerText="Conductor">#{r.conductorNombre}</p:column>
+                            </p:dataTable>
+                        </p:tab>
+                        <p:tab title="Combustible">
+                            <p:dataTable var="c" value="#{dashboardBean.registrosCombustible}" paginator="true" rows="8">
+                                <p:column headerText="Vehiculo">#{c.vehiculoPlaca}</p:column>
+                                <p:column headerText="Fecha">
+                                    <h:outputText value="#{c.fecha}"><f:convertDateTime pattern="dd/MM/yyyy"/></h:outputText>
+                                </p:column>
+                                <p:column headerText="Litros">#{c.litros}</p:column>
+                                <p:column headerText="Costo (HNL)">
+                                    <h:outputText value="#{c.costo}"><f:convertNumber type="currency" currencySymbol="L "/></h:outputText>
+                                </p:column>
+                            </p:dataTable>
+                        </p:tab>
+                    </p:tabView>
+                </h:form>
+            </div>
+        </h:panelGroup>
+
+    </h:panelGroup>
+
+</ui:define>
+</ui:composition>

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml"
+      xmlns:h="http://xmlns.jcp.org/jsf/html"
+      xmlns:f="http://xmlns.jcp.org/jsf/core"
+      xmlns:p="http://primefaces.org/ui">
+<h:head>
+    <title>Login - Sistema de Gestion de Transporte</title>
+</h:head>
+<h:body>
+    <div style="max-width:380px;margin:80px auto;padding:30px;border:1px solid #ddd;border-radius:8px;">
+        <h2 style="text-align:center;">Sistema de Gestion de Transporte</h2>
+        <h:form id="loginForm">
+            <p:messages showDetail="true" closable="true"/>
+
+            <div style="margin-bottom:15px;">
+                <p:outputLabel for="username" value="Usuario"/>
+                <p:inputText id="username" value="#{loginBean.username}" style="width:100%" required="true"/>
+            </div>
+
+            <div style="margin-bottom:15px;">
+                <p:outputLabel for="password" value="Contrasena"/>
+                <p:password id="password" value="#{loginBean.password}" style="width:100%" required="true" feedback="false"/>
+            </div>
+
+            <p:commandButton value="Ingresar" action="#{loginBean.login}" ajax="false" style="width:100%"/>
+
+            <p style="margin-top:15px;font-size:12px;color:#777;">
+                Usuario de prueba: admin / admin123
+            </p>
+        </h:form>
+    </div>
+</h:body>
+</html>

@@ -1,0 +1,116 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                 xmlns="http://www.w3.org/1999/xhtml"
+                 xmlns:h="http://xmlns.jcp.org/jsf/html"
+                 xmlns:f="http://xmlns.jcp.org/jsf/core"
+                 xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+                 xmlns:p="http://primefaces.org/ui">
+<ui:define name="titulo">Rutas</ui:define>
+<ui:define name="contenido">
+
+    <div class="page-header">
+        <h1><span class="pi pi-map"/> Rutas de Transporte</h1>
+    </div>
+    <p class="page-subtitle" style="margin-top:-14px;margin-bottom:18px;">Trayectos operados con su vehiculo y conductor asignado.</p>
+
+    <h:form id="rutaForm">
+        <p:growl id="msgs" showDetail="true"/>
+
+        <div class="card">
+            <p:toolbar>
+                <p:toolbarGroup>
+                    <p:commandButton value="Nueva Ruta" icon="pi pi-plus"
+                                      actionListener="#{rutaBean.prepararNuevo}"
+                                      oncomplete="PF('dlgRuta').show()"
+                                      update="@widgetVar(dlgRuta)"/>
+                </p:toolbarGroup>
+            </p:toolbar>
+
+            <p:dataTable id="tablaRutas" var="r" value="#{rutaBean.lista}"
+                         paginator="true" rows="10" style="margin-top:10px;">
+                <p:column headerText="Origen">#{r.origen}</p:column>
+                <p:column headerText="Destino">#{r.destino}</p:column>
+                <p:column headerText="Distancia">#{r.distanciaKm} km</p:column>
+                <p:column headerText="Vehiculo">
+                    <h:outputText styleClass="badge badge-blue" rendered="#{not empty r.vehiculoPlaca}" value="#{r.vehiculoPlaca}"/>
+                    <h:outputText styleClass="badge badge-gray" rendered="#{empty r.vehiculoPlaca}" value="Sin asignar"/>
+                </p:column>
+                <p:column headerText="Conductor">
+                    <h:outputText value="#{r.conductorNombre}" rendered="#{not empty r.conductorNombre}"/>
+                    <h:outputText styleClass="badge badge-gray" rendered="#{empty r.conductorNombre}" value="Sin asignar"/>
+                </p:column>
+                <p:column headerText="Acciones" style="width:120px;text-align:center;">
+                    <p:commandButton icon="pi pi-pencil"
+                                      actionListener="#{rutaBean.prepararEdicion(r)}"
+                                      oncomplete="PF('dlgRuta').show()"
+                                      update="@widgetVar(dlgRuta)"/>
+                    <p:commandButton icon="pi pi-trash" styleClass="ui-button-danger"
+                                      actionListener="#{rutaBean.eliminar(r)}"
+                                      update="tablaRutas"
+                                      process="@this">
+                        <p:confirm header="Confirmar" message="Eliminar esta ruta?" icon="pi pi-exclamation-triangle"/>
+                    </p:commandButton>
+                </p:column>
+            </p:dataTable>
+        </div>
+
+        <p:confirmDialog global="true" showEffect="fade" hideEffect="fade">
+            <p:commandButton value="Si" type="button" styleClass="ui-confirmdialog-yes" icon="pi pi-check"/>
+            <p:commandButton value="No" type="button" styleClass="ui-confirmdialog-no" icon="pi pi-times"/>
+        </p:confirmDialog>
+    </h:form>
+
+    <p:dialog id="dlgRuta" header="Registro de Ruta" widgetVar="dlgRuta" modal="true"
+              showEffect="fade" hideEffect="fade" width="720" styleClass="dlg-form" responsive="true">
+        <h:form id="form">
+
+            <div class="form-section">
+                <div class="form-section-title">Trayecto</div>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label>Origen</label>
+                        <p:inputText value="#{rutaBean.seleccionado.origen}" required="true" placeholder="Ej. Tegucigalpa"/>
+                    </div>
+                    <div class="form-field">
+                        <label>Destino</label>
+                        <p:inputText value="#{rutaBean.seleccionado.destino}" required="true" placeholder="Ej. Comayagua"/>
+                    </div>
+                    <div class="form-field">
+                        <label>Distancia (km)</label>
+                        <p:inputNumber value="#{rutaBean.seleccionado.distanciaKm}" decimalPlaces="1"/>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-section-title">Asignacion de unidad</div>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label>Vehiculo</label>
+                        <p:selectOneMenu value="#{rutaBean.seleccionado.vehiculoId}">
+                            <f:selectItem itemLabel="-- Seleccione --" itemValue="#{null}"/>
+                            <f:selectItems value="#{rutaBean.vehiculos}" var="v" itemLabel="#{v.placa} - #{v.marca}" itemValue="#{v.id}"/>
+                        </p:selectOneMenu>
+                    </div>
+                    <div class="form-field">
+                        <label>Conductor</label>
+                        <p:selectOneMenu value="#{rutaBean.seleccionado.conductorId}">
+                            <f:selectItem itemLabel="-- Seleccione --" itemValue="#{null}"/>
+                            <f:selectItems value="#{rutaBean.conductores}" var="c" itemLabel="#{c.nombre}" itemValue="#{c.id}"/>
+                        </p:selectOneMenu>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <p:commandButton value="Cancelar" type="button" icon="pi pi-times" styleClass="ui-button-secondary" onclick="PF('dlgRuta').hide()"/>
+                <p:commandButton value="Guardar" icon="pi pi-save"
+                                  actionListener="#{rutaBean.guardar}"
+                                  process="@form"
+                                  update="rutaForm:tablaRutas rutaForm:msgs"
+                                  oncomplete="PF('dlgRuta').hide()"/>
+            </div>
+        </h:form>
+    </p:dialog>
+
+</ui:define>
+</ui:composition>

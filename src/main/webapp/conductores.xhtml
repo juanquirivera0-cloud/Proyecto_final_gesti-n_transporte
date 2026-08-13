@@ -1,0 +1,118 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                 xmlns="http://www.w3.org/1999/xhtml"
+                 xmlns:h="http://xmlns.jcp.org/jsf/html"
+                 xmlns:f="http://xmlns.jcp.org/jsf/core"
+                 xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+                 xmlns:p="http://primefaces.org/ui">
+<ui:define name="titulo">Conductores</ui:define>
+<ui:define name="contenido">
+
+    <div class="page-header">
+        <h1><span class="pi pi-user"/> Conductores</h1>
+    </div>
+    <p class="page-subtitle" style="margin-top:-14px;margin-bottom:18px;">Personal habilitado para operar las unidades de la flota.</p>
+
+    <h:form id="conductorForm">
+        <p:growl id="msgs" showDetail="true"/>
+
+        <div class="card">
+            <p:toolbar>
+                <p:toolbarGroup>
+                    <p:commandButton value="Nuevo Conductor" icon="pi pi-plus"
+                                      actionListener="#{conductorBean.prepararNuevo}"
+                                      oncomplete="PF('dlgConductor').show()"
+                                      update="@widgetVar(dlgConductor)"/>
+                </p:toolbarGroup>
+            </p:toolbar>
+
+            <p:dataTable id="tablaConductores" var="c" value="#{conductorBean.lista}"
+                         paginator="true" rows="10" style="margin-top:10px;">
+                <p:column headerText="Nombre">#{c.nombre}</p:column>
+                <p:column headerText="Licencia">#{c.licencia}</p:column>
+                <p:column headerText="Tipo de licencia">#{c.tipoLicencia}</p:column>
+                <p:column headerText="Telefono">#{c.telefono}</p:column>
+                <p:column headerText="Estado">
+                    <h:outputText styleClass="badge badge-green" rendered="#{c.estado == 'ACTIVO'}" value="Activo"/>
+                    <h:outputText styleClass="badge badge-red" rendered="#{c.estado == 'INACTIVO'}" value="Inactivo"/>
+                    <h:outputText styleClass="badge badge-orange" rendered="#{c.estado == 'VACACIONES'}" value="Vacaciones"/>
+                </p:column>
+                <p:column headerText="Acciones" style="width:120px;text-align:center;">
+                    <p:commandButton icon="pi pi-pencil"
+                                      actionListener="#{conductorBean.prepararEdicion(c)}"
+                                      oncomplete="PF('dlgConductor').show()"
+                                      update="@widgetVar(dlgConductor)"/>
+                    <p:commandButton icon="pi pi-trash" styleClass="ui-button-danger"
+                                      actionListener="#{conductorBean.eliminar(c)}"
+                                      update="tablaConductores"
+                                      process="@this">
+                        <p:confirm header="Confirmar" message="Eliminar este conductor?" icon="pi pi-exclamation-triangle"/>
+                    </p:commandButton>
+                </p:column>
+            </p:dataTable>
+        </div>
+
+        <p:confirmDialog global="true" showEffect="fade" hideEffect="fade">
+            <p:commandButton value="Si" type="button" styleClass="ui-confirmdialog-yes" icon="pi pi-check"/>
+            <p:commandButton value="No" type="button" styleClass="ui-confirmdialog-no" icon="pi pi-times"/>
+        </p:confirmDialog>
+    </h:form>
+
+    <p:dialog id="dlgConductor" header="Registro de Conductor" widgetVar="dlgConductor" modal="true"
+              showEffect="fade" hideEffect="fade" width="740" styleClass="dlg-form" responsive="true">
+        <h:form id="form">
+
+            <div class="form-section">
+                <div class="form-section-title">Datos personales</div>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label>Nombre completo</label>
+                        <p:inputText value="#{conductorBean.seleccionado.nombre}" required="true"/>
+                    </div>
+                    <div class="form-field">
+                        <label>Telefono</label>
+                        <p:inputText value="#{conductorBean.seleccionado.telefono}"/>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-section-title">Licencia de conducir</div>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label>Numero de licencia</label>
+                        <p:inputText value="#{conductorBean.seleccionado.licencia}" required="true"/>
+                    </div>
+                    <div class="form-field">
+                        <label>Tipo de licencia</label>
+                        <p:selectOneMenu value="#{conductorBean.seleccionado.tipoLicencia}">
+                            <f:selectItem itemLabel="Tipo 1 - Motocicletas" itemValue="Tipo 1 - Motocicletas"/>
+                            <f:selectItem itemLabel="Tipo 2 - Vehiculos Particulares Livianos" itemValue="Tipo 2 - Vehiculos Particulares Livianos"/>
+                            <f:selectItem itemLabel="Tipo 3 - Vehiculos Pesados/Carga" itemValue="Tipo 3 - Vehiculos Pesados/Carga"/>
+                            <f:selectItem itemLabel="Tipo 4 - Transporte de Pasajeros/Publico" itemValue="Tipo 4 - Transporte de Pasajeros/Publico"/>
+                            <f:selectItem itemLabel="Tipo 5 - Maquinaria Agricola/Industrial" itemValue="Tipo 5 - Maquinaria Agricola/Industrial"/>
+                        </p:selectOneMenu>
+                    </div>
+                    <div class="form-field">
+                        <label>Estado</label>
+                        <p:selectOneMenu value="#{conductorBean.seleccionado.estado}">
+                            <f:selectItem itemLabel="Activo" itemValue="ACTIVO"/>
+                            <f:selectItem itemLabel="Inactivo" itemValue="INACTIVO"/>
+                            <f:selectItem itemLabel="Vacaciones" itemValue="VACACIONES"/>
+                        </p:selectOneMenu>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <p:commandButton value="Cancelar" type="button" icon="pi pi-times" styleClass="ui-button-secondary" onclick="PF('dlgConductor').hide()"/>
+                <p:commandButton value="Guardar" icon="pi pi-save"
+                                  actionListener="#{conductorBean.guardar}"
+                                  process="@form"
+                                  update="conductorForm:tablaConductores conductorForm:msgs"
+                                  oncomplete="PF('dlgConductor').hide()"/>
+            </div>
+        </h:form>
+    </p:dialog>
+
+</ui:define>
+</ui:composition>

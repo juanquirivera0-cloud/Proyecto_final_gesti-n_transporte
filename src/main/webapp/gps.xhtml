@@ -1,0 +1,152 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                 xmlns="http://www.w3.org/1999/xhtml"
+                 xmlns:h="http://xmlns.jcp.org/jsf/html"
+                 xmlns:f="http://xmlns.jcp.org/jsf/core"
+                 xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+                 xmlns:p="http://primefaces.org/ui">
+<ui:define name="titulo">Seguimiento GPS</ui:define>
+<ui:define name="contenido">
+
+    <div class="page-header">
+        <h1><span class="pi pi-map-marker"/> Seguimiento GPS</h1>
+    </div>
+    <p class="page-subtitle" style="margin-top:-14px;margin-bottom:18px;">Historial de posiciones y simulacion de rastreo en tiempo real.</p>
+
+    <div class="card" style="margin-bottom:20px;">
+        <h3 style="margin-top:0;">Simulacion de rastreo en tiempo real</h3>
+
+        <h:form id="simForm">
+            <div class="sim-panel">
+                <p:selectOneMenu value="#{posicionGpsBean.vehiculoSimuladoId}" disabled="#{posicionGpsBean.simulando}">
+                    <f:selectItem itemLabel="-- Seleccione un vehiculo --" itemValue="#{null}"/>
+                    <f:selectItems value="#{posicionGpsBean.vehiculos}" var="v" itemLabel="#{v.placa} - #{v.marca}" itemValue="#{v.id}"/>
+                </p:selectOneMenu>
+
+                <p:commandButton value="Iniciar simulacion" icon="pi pi-play"
+                                  actionListener="#{posicionGpsBean.iniciarSimulacion}"
+                                  update="simForm mapaSimulado gpsForm:tablaGps"
+                                  disabled="#{posicionGpsBean.simulando}"/>
+
+                <p:commandButton value="Detener simulacion" icon="pi pi-stop" styleClass="ui-button-danger"
+                                  actionListener="#{posicionGpsBean.detenerSimulacion}"
+                                  update="simForm mapaSimulado gpsForm:tablaGps"
+                                  disabled="#{!posicionGpsBean.simulando}"/>
+
+                <span class="sim-stat">
+                    <span class="pi pi-gauge"/> Velocidad: #{posicionGpsBean.velocidadActual} km/h
+                </span>
+                <span class="sim-stat" rendered="#{posicionGpsBean.ultimaActualizacion != null}">
+                    <span class="pi pi-clock"/> Ultima actualizacion:
+                    <h:outputText value="#{posicionGpsBean.ultimaActualizacion}"><f:convertDateTime pattern="HH:mm:ss"/></h:outputText>
+                </span>
+                <span class="sim-stat" rendered="#{posicionGpsBean.simulando}">
+                    <span class="pi pi-directions"/> Progreso: <h:outputText value="#{posicionGpsBean.progresoPorcentaje}"><f:convertNumber maxFractionDigits="0"/></h:outputText>%
+                </span>
+            </div>
+
+            <p:poll interval="3" widgetVar="pollGps"
+                    listener="#{posicionGpsBean.avanzarSimulacion}"
+                    update="simForm mapaSimulado gpsForm:tablaGps"
+                    autoStart="#{posicionGpsBean.simulando}"/>
+
+            <h:panelGroup id="mapaSimulado">
+                <div class="mapa-simulado">
+                    <div class="mapa-ruta-linea"/>
+                    <div class="mapa-punto mapa-punto-origen"/>
+                    <span class="mapa-label mapa-label-origen">Tegucigalpa</span>
+                    <div class="mapa-punto mapa-punto-destino"/>
+                    <span class="mapa-label mapa-label-destino">Comayagua</span>
+                    <div class="mapa-marcador"
+                         style="left:#{8 + (posicionGpsBean.progresoPorcentaje * 0.84)}%;top:#{62 - (posicionGpsBean.progresoPorcentaje * 0.32)}%;"
+                         rendered="#{posicionGpsBean.vehiculoSimuladoId != null}">
+                        <span class="pi pi-car"/>
+                    </div>
+                </div>
+            </h:panelGroup>
+        </h:form>
+    </div>
+
+    <h:form id="gpsForm">
+        <p:growl id="msgs" showDetail="true"/>
+
+        <div class="card">
+            <p:toolbar>
+                <p:toolbarGroup>
+                    <p:commandButton value="Nueva Posicion" icon="pi pi-plus"
+                                      actionListener="#{posicionGpsBean.prepararNuevo}"
+                                      oncomplete="PF('dlgGps').show()"
+                                      update="@widgetVar(dlgGps)"/>
+                </p:toolbarGroup>
+            </p:toolbar>
+
+            <p:dataTable id="tablaGps" var="g" value="#{posicionGpsBean.lista}"
+                         paginator="true" rows="10" style="margin-top:10px;">
+                <p:column headerText="Vehiculo">#{g.vehiculoPlaca}</p:column>
+                <p:column headerText="Latitud">#{g.latitud}</p:column>
+                <p:column headerText="Longitud">#{g.longitud}</p:column>
+                <p:column headerText="Fecha/Hora">
+                    <h:outputText value="#{g.fechaHora}"><f:convertDateTime pattern="dd/MM/yyyy HH:mm:ss"/></h:outputText>
+                </p:column>
+                <p:column headerText="Acciones" style="width:120px;text-align:center;">
+                    <p:commandButton icon="pi pi-pencil"
+                                      actionListener="#{posicionGpsBean.prepararEdicion(g)}"
+                                      oncomplete="PF('dlgGps').show()"
+                                      update="@widgetVar(dlgGps)"/>
+                    <p:commandButton icon="pi pi-trash" styleClass="ui-button-danger"
+                                      actionListener="#{posicionGpsBean.eliminar(g)}"
+                                      update="tablaGps"
+                                      process="@this">
+                        <p:confirm header="Confirmar" message="Eliminar este registro GPS?" icon="pi pi-exclamation-triangle"/>
+                    </p:commandButton>
+                </p:column>
+            </p:dataTable>
+        </div>
+
+        <p:confirmDialog global="true" showEffect="fade" hideEffect="fade">
+            <p:commandButton value="Si" type="button" styleClass="ui-confirmdialog-yes" icon="pi pi-check"/>
+            <p:commandButton value="No" type="button" styleClass="ui-confirmdialog-no" icon="pi pi-times"/>
+        </p:confirmDialog>
+    </h:form>
+
+    <p:dialog id="dlgGps" header="Registro de Posicion GPS" widgetVar="dlgGps" modal="true"
+              showEffect="fade" hideEffect="fade" width="720" styleClass="dlg-form" responsive="true">
+        <h:form id="form">
+
+            <div class="form-section">
+                <div class="form-section-title">Datos de posicion</div>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label>Vehiculo</label>
+                        <p:selectOneMenu value="#{posicionGpsBean.seleccionado.vehiculoId}">
+                            <f:selectItem itemLabel="-- Seleccione --" itemValue="#{null}"/>
+                            <f:selectItems value="#{posicionGpsBean.vehiculos}" var="v" itemLabel="#{v.placa} - #{v.marca}" itemValue="#{v.id}"/>
+                        </p:selectOneMenu>
+                    </div>
+                    <div class="form-field">
+                        <label>Fecha/Hora</label>
+                        <p:calendar value="#{posicionGpsBean.seleccionado.fechaHora}" pattern="dd/MM/yyyy HH:mm" showIcon="true" showTime="true"/>
+                    </div>
+                    <div class="form-field">
+                        <label>Latitud</label>
+                        <p:inputNumber value="#{posicionGpsBean.seleccionado.latitud}" decimalPlaces="6"/>
+                    </div>
+                    <div class="form-field">
+                        <label>Longitud</label>
+                        <p:inputNumber value="#{posicionGpsBean.seleccionado.longitud}" decimalPlaces="6"/>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <p:commandButton value="Cancelar" type="button" icon="pi pi-times" styleClass="ui-button-secondary" onclick="PF('dlgGps').hide()"/>
+                <p:commandButton value="Guardar" icon="pi pi-save"
+                                  actionListener="#{posicionGpsBean.guardar}"
+                                  process="@form"
+                                  update="gpsForm:tablaGps gpsForm:msgs"
+                                  oncomplete="PF('dlgGps').hide()"/>
+            </div>
+        </h:form>
+    </p:dialog>
+
+</ui:define>
+</ui:composition>

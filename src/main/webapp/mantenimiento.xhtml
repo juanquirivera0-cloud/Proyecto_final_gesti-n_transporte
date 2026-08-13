@@ -1,0 +1,113 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                 xmlns="http://www.w3.org/1999/xhtml"
+                 xmlns:h="http://xmlns.jcp.org/jsf/html"
+                 xmlns:f="http://xmlns.jcp.org/jsf/core"
+                 xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+                 xmlns:p="http://primefaces.org/ui">
+<ui:define name="titulo">Mantenimiento</ui:define>
+<ui:define name="contenido">
+
+    <div class="page-header">
+        <h1><span class="pi pi-cog"/> Mantenimiento de Flota</h1>
+    </div>
+    <p class="page-subtitle" style="margin-top:-14px;margin-bottom:18px;">Historial de servicios preventivos y correctivos por vehiculo.</p>
+
+    <h:form id="mantForm">
+        <p:growl id="msgs" showDetail="true"/>
+
+        <div class="card">
+            <p:toolbar>
+                <p:toolbarGroup>
+                    <p:commandButton value="Nuevo Mantenimiento" icon="pi pi-plus"
+                                      actionListener="#{mantenimientoBean.prepararNuevo}"
+                                      oncomplete="PF('dlgMant').show()"
+                                      update="@widgetVar(dlgMant)"/>
+                </p:toolbarGroup>
+            </p:toolbar>
+
+            <p:dataTable id="tablaMant" var="m" value="#{mantenimientoBean.lista}"
+                         paginator="true" rows="10" style="margin-top:10px;">
+                <p:column headerText="Vehiculo">#{m.vehiculoPlaca}</p:column>
+                <p:column headerText="Fecha">
+                    <h:outputText value="#{m.fecha}"><f:convertDateTime pattern="dd/MM/yyyy"/></h:outputText>
+                </p:column>
+                <p:column headerText="Tipo">
+                    <h:outputText styleClass="badge badge-blue" rendered="#{m.tipo == 'Preventivo'}" value="Preventivo"/>
+                    <h:outputText styleClass="badge badge-orange" rendered="#{m.tipo == 'Correctivo'}" value="Correctivo"/>
+                </p:column>
+                <p:column headerText="Costo">
+                    <span class="money">L #{m.costo}</span>
+                </p:column>
+                <p:column headerText="Descripcion">#{m.descripcion}</p:column>
+                <p:column headerText="Acciones" style="width:120px;text-align:center;">
+                    <p:commandButton icon="pi pi-pencil"
+                                      actionListener="#{mantenimientoBean.prepararEdicion(m)}"
+                                      oncomplete="PF('dlgMant').show()"
+                                      update="@widgetVar(dlgMant)"/>
+                    <p:commandButton icon="pi pi-trash" styleClass="ui-button-danger"
+                                      actionListener="#{mantenimientoBean.eliminar(m)}"
+                                      update="tablaMant"
+                                      process="@this">
+                        <p:confirm header="Confirmar" message="Eliminar este registro?" icon="pi pi-exclamation-triangle"/>
+                    </p:commandButton>
+                </p:column>
+            </p:dataTable>
+        </div>
+
+        <p:confirmDialog global="true" showEffect="fade" hideEffect="fade">
+            <p:commandButton value="Si" type="button" styleClass="ui-confirmdialog-yes" icon="pi pi-check"/>
+            <p:commandButton value="No" type="button" styleClass="ui-confirmdialog-no" icon="pi pi-times"/>
+        </p:confirmDialog>
+    </h:form>
+
+    <p:dialog id="dlgMant" header="Registro de Mantenimiento" widgetVar="dlgMant" modal="true"
+              showEffect="fade" hideEffect="fade" width="720" styleClass="dlg-form" responsive="true">
+        <h:form id="form">
+
+            <div class="form-section">
+                <div class="form-section-title">Datos del servicio</div>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label>Vehiculo</label>
+                        <p:selectOneMenu value="#{mantenimientoBean.seleccionado.vehiculoId}">
+                            <f:selectItem itemLabel="-- Seleccione --" itemValue="#{null}"/>
+                            <f:selectItems value="#{mantenimientoBean.vehiculos}" var="v" itemLabel="#{v.placa} - #{v.marca}" itemValue="#{v.id}"/>
+                        </p:selectOneMenu>
+                    </div>
+                    <div class="form-field">
+                        <label>Fecha</label>
+                        <p:calendar value="#{mantenimientoBean.seleccionado.fecha}" pattern="dd/MM/yyyy" showIcon="true"/>
+                    </div>
+                    <div class="form-field">
+                        <label>Tipo de mantenimiento</label>
+                        <p:selectOneMenu value="#{mantenimientoBean.seleccionado.tipo}">
+                            <f:selectItem itemLabel="Preventivo" itemValue="Preventivo"/>
+                            <f:selectItem itemLabel="Correctivo" itemValue="Correctivo"/>
+                        </p:selectOneMenu>
+                    </div>
+                    <div class="form-field">
+                        <label>Costo (Lempiras - HNL)</label>
+                        <p:inputNumber value="#{mantenimientoBean.seleccionado.costo}" decimalPlaces="2" symbol="L " symbolPosition="p"/>
+                    </div>
+                </div>
+                <div class="form-grid single" style="margin-top:16px;">
+                    <div class="form-field">
+                        <label>Descripcion del trabajo</label>
+                        <p:inputTextarea value="#{mantenimientoBean.seleccionado.descripcion}" rows="3"/>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <p:commandButton value="Cancelar" type="button" icon="pi pi-times" styleClass="ui-button-secondary" onclick="PF('dlgMant').hide()"/>
+                <p:commandButton value="Guardar" icon="pi pi-save"
+                                  actionListener="#{mantenimientoBean.guardar}"
+                                  process="@form"
+                                  update="mantForm:tablaMant mantForm:msgs"
+                                  oncomplete="PF('dlgMant').hide()"/>
+            </div>
+        </h:form>
+    </p:dialog>
+
+</ui:define>
+</ui:composition>

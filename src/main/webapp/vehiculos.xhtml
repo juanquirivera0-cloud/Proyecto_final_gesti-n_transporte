@@ -1,0 +1,182 @@
+<ui:composition template="/WEB-INF/template.xhtml"
+                 xmlns="http://www.w3.org/1999/xhtml"
+                 xmlns:h="http://xmlns.jcp.org/jsf/html"
+                 xmlns:f="http://xmlns.jcp.org/jsf/core"
+                 xmlns:ui="http://xmlns.jcp.org/jsf/facelets"
+                 xmlns:p="http://primefaces.org/ui">
+<ui:define name="titulo">Vehiculos</ui:define>
+<ui:define name="contenido">
+
+    <div class="page-header">
+        <h1><span class="pi pi-car"/> Flota de Vehiculos</h1>
+    </div>
+    <p class="page-subtitle" style="margin-top:-14px;margin-bottom:18px;">Buses, microbuses, coasters y unidades de carga registradas en el sistema.</p>
+
+    <h:form id="vehiculoForm">
+        <p:growl id="msgs" showDetail="true"/>
+
+        <div class="card">
+            <p:toolbar>
+                <p:toolbarGroup>
+                    <p:commandButton value="Nuevo Vehiculo" icon="pi pi-plus"
+                                      actionListener="#{vehiculoBean.prepararNuevo}"
+                                      oncomplete="PF('dlgVehiculo').show()"
+                                      update="@widgetVar(dlgVehiculo)"/>
+                </p:toolbarGroup>
+            </p:toolbar>
+
+            <p:dataTable id="tablaVehiculos" var="v" value="#{vehiculoBean.lista}"
+                         paginator="true" rows="10" style="margin-top:10px;">
+                <p:column headerText="Placa">#{v.placa}</p:column>
+                <p:column headerText="Marca / Modelo">#{v.marca} #{v.modelo}</p:column>
+                <p:column headerText="Tipo">
+                    <span class="badge badge-blue">#{v.tipo}</span>
+                </p:column>
+                <p:column headerText="Año">#{v.anio}</p:column>
+                <p:column headerText="Capacidad">#{v.capacidad}</p:column>
+                <p:column headerText="Elegible">
+                    <h:outputText styleClass="badge badge-green" rendered="#{v.elegible}" value="Si"/>
+                    <h:outputText styleClass="badge badge-red" rendered="#{!v.elegible}" value="No"/>
+                </p:column>
+                <p:column headerText="Conductor asignado">
+                    <h:outputText value="#{v.conductorNombre}" rendered="#{not empty v.conductorNombre}"/>
+                    <h:outputText styleClass="badge badge-gray" rendered="#{empty v.conductorNombre}" value="Sin asignar"/>
+                </p:column>
+                <p:column headerText="Estado">
+                    <h:outputText styleClass="badge badge-green" rendered="#{v.estado == 'DISPONIBLE'}" value="Disponible"/>
+                    <h:outputText styleClass="badge badge-blue" rendered="#{v.estado == 'EN_RUTA'}" value="En ruta"/>
+                    <h:outputText styleClass="badge badge-orange" rendered="#{v.estado == 'MANTENIMIENTO'}" value="Mantenimiento"/>
+                </p:column>
+                <p:column headerText="Acciones" style="width:120px;text-align:center;">
+                    <p:commandButton icon="pi pi-pencil" styleClass="rounded-button"
+                                      actionListener="#{vehiculoBean.prepararEdicion(v)}"
+                                      oncomplete="PF('dlgVehiculo').show()"
+                                      update="@widgetVar(dlgVehiculo)"/>
+                    <p:commandButton icon="pi pi-trash" styleClass="rounded-button ui-button-danger"
+                                      actionListener="#{vehiculoBean.eliminar(v)}"
+                                      update="tablaVehiculos"
+                                      process="@this">
+                        <p:confirm header="Confirmar" message="Eliminar este vehiculo?" icon="pi pi-exclamation-triangle"/>
+                    </p:commandButton>
+                </p:column>
+            </p:dataTable>
+        </div>
+
+        <p:confirmDialog global="true" showEffect="fade" hideEffect="fade">
+            <p:commandButton value="Si" type="button" styleClass="ui-confirmdialog-yes" icon="pi pi-check"/>
+            <p:commandButton value="No" type="button" styleClass="ui-confirmdialog-no" icon="pi pi-times"/>
+        </p:confirmDialog>
+    </h:form>
+
+    <p:dialog id="dlgVehiculo" header="Registro de Vehiculo" widgetVar="dlgVehiculo" modal="true"
+              showEffect="fade" hideEffect="fade" width="760" styleClass="dlg-form" responsive="true">
+        <h:form id="form">
+
+            <div class="form-section">
+                <div class="form-section-title">Identificacion</div>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label>Placa</label>
+                        <p:inputText value="#{vehiculoBean.seleccionado.placa}" required="true" placeholder="Ej. HAT-1234"/>
+                    </div>
+                    <div class="form-field">
+                        <label>Tipo de unidad</label>
+                        <p:selectOneMenu value="#{vehiculoBean.seleccionado.tipo}">
+                            <f:selectItem itemLabel="Bus" itemValue="BUS"/>
+                            <f:selectItem itemLabel="Microbus" itemValue="MICROBUS"/>
+                            <f:selectItem itemLabel="Coaster" itemValue="COASTER"/>
+                            <f:selectItem itemLabel="Panel / Van" itemValue="PANEL"/>
+                            <f:selectItem itemLabel="Rapidito" itemValue="RAPIDITO"/>
+                            <f:selectItem itemLabel="Camion de carga" itemValue="CAMION"/>
+                        </p:selectOneMenu>
+                    </div>
+                    <div class="form-field">
+                        <label>Año</label>
+                        <p:inputNumber value="#{vehiculoBean.seleccionado.anio}" decimalPlaces="0" thousandSeparator=""/>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-section-title">Marca y Modelo</div>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label>Marca</label>
+                        <p:selectOneMenu id="marcaDropdown" value="#{vehiculoBean.seleccionado.marca}">
+                            <f:selectItem itemLabel="-- Seleccione --" itemValue="#{null}"/>
+                            <f:selectItems value="#{vehiculoBean.marcas}" var="m" itemLabel="#{m}" itemValue="#{m}"/>
+                            <p:ajax event="change" listener="#{vehiculoBean.onMarcaChange}" update="modeloDropdown"/>
+                        </p:selectOneMenu>
+                    </div>
+                    <div class="form-field">
+                        <label>Modelo</label>
+                        <p:selectOneMenu id="modeloDropdown" value="#{vehiculoBean.seleccionado.modelo}">
+                            <f:selectItem itemLabel="-- Seleccione --" itemValue="#{null}"/>
+                            <f:selectItems value="#{vehiculoBean.modelosDisponibles}" var="mo" itemLabel="#{mo}" itemValue="#{mo}"/>
+                        </p:selectOneMenu>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-section-title">Especificaciones</div>
+                <div class="form-grid">
+                    <div class="form-field">
+                        <label>Capacidad (pasajeros)</label>
+                        <p:selectOneMenu value="#{vehiculoBean.seleccionado.capacidad}">
+                            <f:selectItem itemLabel="-- Seleccione --" itemValue="0"/>
+                            <f:selectItem itemLabel="15 pasajeros" itemValue="15"/>
+                            <f:selectItem itemLabel="20 pasajeros" itemValue="20"/>
+                            <f:selectItem itemLabel="25 pasajeros" itemValue="25"/>
+                            <f:selectItem itemLabel="30 pasajeros" itemValue="30"/>
+                            <f:selectItem itemLabel="35 pasajeros" itemValue="35"/>
+                            <f:selectItem itemLabel="40 pasajeros" itemValue="40"/>
+                            <f:selectItem itemLabel="50 pasajeros" itemValue="50"/>
+                            <f:selectItem itemLabel="60 pasajeros" itemValue="60"/>
+                            <f:selectItem itemLabel="Carga (no aplica)" itemValue="1"/>
+                        </p:selectOneMenu>
+                    </div>
+                    <div class="form-field">
+                        <label>Elegible para servicio publico</label>
+                        <p:selectOneMenu value="#{vehiculoBean.seleccionado.elegible}">
+                            <f:selectItem itemLabel="Si" itemValue="#{true}"/>
+                            <f:selectItem itemLabel="No" itemValue="#{false}"/>
+                        </p:selectOneMenu>
+                    </div>
+                    <div class="form-field">
+                        <label>Estado</label>
+                        <p:selectOneMenu value="#{vehiculoBean.seleccionado.estado}">
+                            <f:selectItem itemLabel="Disponible" itemValue="DISPONIBLE"/>
+                            <f:selectItem itemLabel="En Ruta" itemValue="EN_RUTA"/>
+                            <f:selectItem itemLabel="Mantenimiento" itemValue="MANTENIMIENTO"/>
+                        </p:selectOneMenu>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="form-section-title">Asignacion de conductor</div>
+                <div class="form-grid single">
+                    <div class="form-field">
+                        <label>Conductor titular</label>
+                        <p:selectOneMenu value="#{vehiculoBean.seleccionado.conductorId}">
+                            <f:selectItem itemLabel="-- Sin asignar --" itemValue="#{null}"/>
+                            <f:selectItems value="#{vehiculoBean.conductoresDisponibles}" var="c" itemLabel="#{c.nombre}" itemValue="#{c.id}"/>
+                        </p:selectOneMenu>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <p:commandButton value="Cancelar" type="button" icon="pi pi-times" styleClass="ui-button-secondary" onclick="PF('dlgVehiculo').hide()"/>
+                <p:commandButton value="Guardar" icon="pi pi-save"
+                                  actionListener="#{vehiculoBean.guardar}"
+                                  process="@form"
+                                  update="vehiculoForm:tablaVehiculos vehiculoForm:msgs"
+                                  oncomplete="PF('dlgVehiculo').hide()"/>
+            </div>
+        </h:form>
+    </p:dialog>
+
+</ui:define>
+</ui:composition>
